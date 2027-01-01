@@ -264,12 +264,25 @@
   .ax-date{font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap;min-width:80px;}
   .ax-title{font-size:16.5px;font-weight:600;color:var(--text);flex:1;}
   .ax-arrow{font-size:14px;color:var(--text-dim);transition:transform .25s;}
-  .ax-body{max-height:0;overflow:hidden;transition:max-height .3s ease;}
-  .ax-item.open .ax-body{max-height:600px;}
+  .ax-body{max-height:0;overflow:hidden;transition:max-height .35s ease;position:relative;}
+  .ax-item.open .ax-body{max-height:none;}   /* 展开高度由脚本按实际内容计算,不再截断 */
   .ax-item.open .ax-arrow{transform:rotate(90deg);}
   .ax-body-text{
     padding:0 20px 18px;margin:0;font-size:15px;line-height:1.8;color:#b07d00;white-space:pre-wrap;
+    overflow-wrap:anywhere;word-break:break-word;
   }
+  /* 内容超过预览行数时:底部渐隐 + 「展开全文」 */
+  .ax-item.open.clipped .ax-body::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:44px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,0),var(--card));
+  }
+  .ax-more{
+    display:none;margin:0 20px 18px;font-family:inherit;font-size:13px;color:var(--accent);
+    background:rgba(0,113,227,.08);border:none;border-radius:980px;padding:7px 16px;cursor:pointer;
+    transition:background .2s;
+  }
+  .ax-more:hover{background:rgba(0,113,227,.16);}
+  .ax-item.open .ax-more.show{display:inline-block;}
 
   /* ===== 滚动渐入 ===== */
   .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;}
@@ -728,6 +741,7 @@ function render(){
       <div class="ax-body">
         <p class="editable ax-body-text" data-sec="anxiety" data-i="${i}" data-key="body" data-area="1">${esc(a.body) || "点击写下当时的感受和后来怎么想开的…"}</p>
       </div>
+      <button class="ax-more" data-ax-more="1">展开全文</button>
     </div>`).join("");
 
   // 更新目录计数
@@ -872,11 +886,52 @@ document.getElementById("goalsDetail").addEventListener("click", e=>{
 });
 
 
-/* 焦虑记录:点击行头折叠/展开(点可编辑文字/删除按钮时不触发) */
+/* 焦虑记录:点击行头折叠/展开(点可编辑文字/删除按钮时不触发)
+   内容超过 4 行时,展开只显示前 4 行,底部渐隐 + 「展开全文」按钮 */
+const AX_LINE = 27;                      // 正文字号 15 × 行高 1.8
+const AX_PREVIEW = AX_LINE * 4 + 10;     // 预览高度 ≈ 4 行
+
+function axRefresh(item){
+  const body = item.querySelector(".ax-body");
+  const btn  = item.querySelector(".ax-more");
+  if(!body) return;
+  const full = item.classList.contains("ax-full");
+  const textH = body.scrollHeight - 18;                 // 去掉正文的底部间距
+  const needMore = textH > AX_LINE * 4 + 4;
+  const fullH = body.scrollHeight + 24;
+  item.classList.toggle("clipped", needMore && !full);
+  if(btn){
+    btn.classList.toggle("show", needMore);
+    btn.textContent = full ? "收起" : "展开全文";
+  }
+  body.style.maxHeight = (full || !needMore ? fullH : AX_PREVIEW) + "px";
+}
+
 document.getElementById("anxietyList").addEventListener("click", e=>{
   if(e.target.closest(".editable") || e.target.closest(".del-btn")) return;
   const item = e.target.closest(".ax-item");
-  if(item) item.classList.toggle("open");
+  if(!item) return;
+  const body = item.querySelector(".ax-body");
+  // 点「展开全文 / 收起」
+  if(e.target.closest(".ax-more")){
+    item.classList.toggle("ax-full");
+    axRefresh(item);
+    return;
+  }
+  const open = item.classList.toggle("open");
+  if(!body) return;
+  if(open){
+    item.classList.remove("ax-full");
+    axRefresh(item);
+  }else{
+    item.classList.remove("ax-full", "clipped");
+    body.style.maxHeight = "0px";
+  }
+});
+
+/* 屏幕旋转/宽度变化后,重新按内容高度撑开已展开的条目,避免又被裁掉 */
+window.addEventListener("resize", ()=>{
+  document.querySelectorAll(".ax-item.open").forEach(axRefresh);
 });
 
 function esc(s){
