@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的成长记录</title>
+<style>
+  :root{
+    --bg:#f5f5f7;
+    --card:#ffffff;
+    --text:#1d1d1f;
+    --sub:#6e6e73;
+    --accent:#0071e3;
+    --accent2:#5e5ce6;
+    --radius:20px;
+    --shadow:0 4px 24px rgba(0,0,0,.06);
+    --shadow-hover:0 12px 40px rgba(0,0,0,.10);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.6;
+  }
+
+  /* ===== 顶部导航(毛玻璃) ===== */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    background:rgba(245,245,247,.72);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(0,0,0,.06);
+  }
+  .nav-inner{
+    margin:0;padding:0 22px;height:52px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .nav-logo{
+    font-size:15px;font-weight:600;letter-spacing:.02em;cursor:pointer;background:none;border:none;color:var(--text);
+    padding:6px 4px;
+  }
+  .nav-logo:hover{background:rgba(0,113,227,.07);border-radius:6px;}
+  .nav-links{display:flex;gap:28px;}
+  .nav-links a{font-size:13px;color:var(--sub);text-decoration:none;transition:color .2s;}
+  .nav-links a:hover{color:var(--text);}
+
+  /* ===== 目录(左上角固定) ===== */
+  .btn{
+    display:inline-block;padding:11px 24px;border-radius:980px;font-size:15px;font-weight:500;
+    border:none;cursor:pointer;text-decoration:none;transition:all .25s;font-family:inherit;
+  }
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#0077ed;transform:scale(1.03);}
+  .btn-ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+  .btn-ghost:hover{background:rgba(0,113,227,.06);}
+
+  /* ===== 通用板块 ===== */
+  section{width:100%;padding:40px 22px 70px;}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:34px;gap:16px;flex-wrap:wrap;}
+  .section-title{font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:-.01em;}
+  .section-desc{color:var(--sub);font-size:15px;margin-top:6px;max-width:520px;}
+
+  /* ===== 焦虑记录容器 ===== */
+  .timeline{position:relative;padding-left:30px;}
+  .timeline::before{
+    content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:2px;opacity:.35;
+  }
+
+  /* ===== 做事方法卡片 ===== */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;}
+  /* 社媒产出逻辑:每行固定三列 */
+  #logicList{grid-template-columns:repeat(3,1fr);}
+  /* 做事方法:flex 自由布局,卡片可自定义宽高 */
+  #methodsList{display:flex;flex-wrap:wrap;align-items:flex-start;}
+  #methodsList .method-card{width:auto;min-width:260px;max-width:100%;overflow-y:auto;}
+  .card{
+    background:var(--card);border-radius:var(--radius);padding:28px;
+    box-shadow:var(--shadow);transition:all .3s;position:relative;
+  }
+  .card:hover{box-shadow:var(--shadow-hover);transform:translateY(-3px);}
+  .card.dragging{opacity:.4;transform:scale(.98);}
+  .card.drag-over{box-shadow:0 0 0 2px var(--accent);}
+  .drag-handle{
+    position:absolute;top:6px;left:8px;font-size:15px;color:#c7c7cc;cursor:grab;
+    opacity:0;transition:opacity .2s;user-select:none;
+  }
+  .card:hover .drag-handle{opacity:1;}
+  .drag-handle:active{cursor:grabbing;}
+  /* 右下角调整手柄 */
+  .resize-handle{
+    position:absolute;bottom:0;right:0;width:18px;height:18px;cursor:nwse-resize;
+    opacity:0;transition:opacity .2s;user-select:none;z-index:3;
+  }
+  .resize-handle::after{
+    content:"";position:absolute;bottom:3px;right:3px;width:10px;height:10px;
+    border-right:2px solid #c7c7cc;border-bottom:2px solid #c7c7cc;
+  }
+  .method-card:hover .resize-handle{opacity:1;}
+  .card-tag{
+    display:inline-block;font-size:12px;font-weight:600;color:var(--accent);
+    background:rgba(0,113,227,.08);padding:4px 12px;border-radius:980px;margin-bottom:14px;
+  }
+  .card h3{font-size:18px;font-weight:600;margin-bottom:10px;letter-spacing:-.01em;}
+  .card p{color:#b07d00;font-size:14.5px;white-space:pre-wrap;}
+
+  /* ===== 目标 ===== */
+  .goal-item{
+    background:var(--card);border-radius:var(--radius);padding:22px 26px;margin-bottom:14px;
+    box-shadow:var(--shadow);display:flex;align-items:flex-start;gap:16px;transition:all .3s;position:relative;
+  }
+  .goal-check{
+    width:24px;height:24px;border-radius:50%;border:2px solid #c7c7cc;flex-shrink:0;margin-top:3px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .25s;background:#fff;
+  }
+  .goal-check.done{background:#34c759;border-color:#34c759;}
+  .goal-check.done::after{content:"✓";color:#fff;font-size:14px;font-weight:700;}
+  .goal-text{flex:1;}
+  .goal-when{font-size:12.5px;color:var(--accent);font-weight:600;letter-spacing:.04em;margin-bottom:2px;}
+  .goal-title{font-size:16.5px;font-weight:500;}
+  .goal-body{font-size:14.5px;color:#b07d00;margin-top:8px;line-height:1.6;white-space:pre-wrap;}
+  .goal-item.done .goal-title{color:var(--sub);text-decoration:line-through;}
+
+  /* ===== 近期目标:左侧阶段列表 + 右侧详情(大方向 / 短目标) ===== */
+  .stage-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:26px;align-items:start;margin-top:22px;}
+  .stage-nav{display:flex;flex-direction:column;gap:6px;position:sticky;top:80px;}
+  .stage-tab{
+    width:100%;text-align:left;font-family:inherit;font-size:14.5px;color:var(--text);
+    background:none;border:none;border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .2s;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .stage-tab:hover{background:rgba(0,0,0,.045);}
+  .stage-tab.active{background:var(--text);color:#fff;}
+  .stage-add{
+    width:100%;text-align:left;font-family:inherit;font-size:14px;color:var(--sub);
+    background:none;border:1.5px dashed #dcdce1;border-radius:10px;padding:11px 14px;
+    cursor:pointer;transition:all .2s;margin-top:4px;
+  }
+  .stage-add:hover{color:var(--accent);border-color:var(--accent);}
+  .stage-main{min-width:0;}
+  .stage-headline{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+  .stage-badge{
+    font-size:12px;font-weight:600;color:var(--accent);background:rgba(0,113,227,.08);
+    padding:4px 12px;border-radius:980px;
+  }
+  .stage-name{font-size:21px;font-weight:700;letter-spacing:-.01em;}
+  .stage-del{
+    margin-left:auto;font-family:inherit;font-size:13px;color:var(--sub);background:none;
+    border:1px solid #e3e3e8;border-radius:980px;padding:6px 14px;cursor:pointer;transition:all .2s;
+  }
+  .stage-del:hover{color:#ff3b30;border-color:#ff3b30;}
+  .stage-block{
+    background:var(--card);border:1px solid #e8e8ed;border-radius:var(--radius);
+    padding:22px 24px;margin-bottom:16px;
+  }
+  .stage-label{
+    display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;
+    letter-spacing:.08em;color:var(--sub);margin-bottom:14px;
+  }
+  .stage-label::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--accent);}
+  .stage-direction{font-size:15.5px;line-height:1.85;white-space:pre-wrap;min-height:26px;}
+  .stage-block .goal-item{box-shadow:none;border:1px solid #ececf0;padding:16px 18px;}
+  .goal-empty{color:var(--sub);font-size:14.5px;padding:6px 2px 2px;}
+  .add-btn.inner{margin-top:14px;padding:11px;font-size:14px;}
+
+  /* ===== 阶段日志区(小卡片,点开看详情,可拖拽调整大小) ===== */
+  .log-grid{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;}
+  .log-card{
+    position:relative;background:#fff;border:1px solid #ececf0;border-radius:14px;
+    padding:16px 18px;flex:0 0 auto;width:300px;overflow:auto;cursor:pointer;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  .log-card:hover{border-color:#dcdce1;box-shadow:0 2px 12px rgba(0,0,0,.05);}
+  .log-card.open{box-shadow:0 4px 18px rgba(0,0,0,.06);cursor:default;}
+  .log-card::after{
+    content:"";position:absolute;right:15px;top:50%;width:6px;height:6px;
+    border-right:1.6px solid #c7c7cc;border-bottom:1.6px solid #c7c7cc;
+    transform:translateY(-50%) rotate(-45deg);transition:transform .25s;
+  }
+  .log-card.open::after{transform:translateY(-50%) rotate(45deg);top:26px;}
+  .log-date{font-size:12.5px;color:var(--accent);font-weight:600;letter-spacing:.04em;margin-bottom:4px;padding-right:20px;}
+  .log-title{font-size:16px;font-weight:600;padding-right:20px;}
+  .log-body{display:none;font-size:14.5px;color:#b07d00;line-height:1.7;white-space:pre-wrap;margin-top:8px;}
+  .log-card.open .log-body{display:block;}
+  .log-card:hover .del-btn{opacity:1;}
+  .log-card .resize-handle{opacity:0;}
+  .log-card:hover .resize-handle{opacity:1;}
+
+  /* ===== 内联直接编辑(点击即改) ===== */
+  .editable{
+    cursor:text;border-radius:6px;transition:background .2s;
+  }
+  .editable:hover{background:rgba(0,113,227,.07);box-shadow:0 0 0 4px rgba(0,113,227,.07);}
+  .editable.editing{background:transparent;box-shadow:none;cursor:default;}
+  .del-btn{
+    display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+    background:rgba(255,59,48,.1);color:#ff3b30;border:none;cursor:pointer;font-size:13px;flex-shrink:0;
+    position:absolute;top:6px;right:6px;opacity:0;transition:opacity .2s;z-index:5;
+  }
+  .card:hover .del-btn,.goal-item:hover .del-btn{opacity:1;}
+  .del-btn:hover{background:#ff3b30;color:#fff;}
+  .inline-input{
+    width:100%;border:1px solid var(--accent);border-radius:8px;background:#fff;
+    font-family:inherit;font-size:inherit;color:var(--text);padding:6px 10px;outline:none;
+  }
+  .inline-textarea{
+    width:100%;border:1px solid var(--accent);border-radius:8px;background:#fff;
+    font-family:inherit;font-size:inherit;color:var(--text);padding:10px 12px;outline:none;
+    resize:vertical;min-height:140px;line-height:1.7;
+  }
+  .add-btn{
+    width:100%;padding:14px;border:1.5px dashed #d2d2d7;border-radius:var(--radius);
+    background:transparent;color:var(--sub);font-size:15px;cursor:pointer;margin-top:18px;
+    transition:all .25s;font-family:inherit;
+  }
+  .add-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ===== 页脚 / 数据同步 ===== */
+  footer{
+    border-top:1px solid rgba(0,0,0,.08);padding:44px 22px 60px;text-align:center;margin-top:40px;
+  }
+  .sync-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:22px;}
+  .sync-btn{
+    font-size:13px;color:var(--sub);background:var(--card);border:1px solid #e3e3e8;
+    padding:9px 20px;border-radius:980px;cursor:pointer;transition:all .2s;font-family:inherit;
+  }
+  .sync-btn:hover{color:var(--text);border-color:#b8b8bf;}
+  .footer-note{font-size:12.5px;color:#a1a1a6;max-width:480px;margin:0 auto;line-height:1.7;}
+  /* 备份状态提示 */
+  .backup-status{
+    font-size:13px;color:var(--sub);margin:-6px 0 18px;
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  }
+  .backup-status.warn{color:#b07d00;font-weight:500;}
+  .backup-status .bk-link{
+    font-family:inherit;font-size:12.5px;color:var(--accent);background:rgba(0,113,227,.08);
+    border:none;border-radius:980px;padding:5px 14px;cursor:pointer;transition:background .2s;
+  }
+  .backup-status .bk-link:hover{background:rgba(0,113,227,.18);}
+  .toast{
+    position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);
+    background:var(--text);color:#fff;font-size:14px;padding:11px 24px;border-radius:980px;
+    opacity:0;transition:all .35s;z-index:200;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ===== 焦虑记录:手风琴折叠列表 ===== */
+  .ax-item{
+    background:var(--card);border:1px solid #e8e8ed;border-radius:var(--radius);
+    margin-bottom:12px;overflow:hidden;transition:box-shadow .25s;
+  }
+  .ax-item:hover{box-shadow:var(--shadow);}
+  .ax-head{
+    display:flex;align-items:center;gap:14px;padding:16px 20px;cursor:pointer;user-select:none;
+  }
+  .ax-date{font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap;min-width:80px;}
+  .ax-title{font-size:16.5px;font-weight:600;color:var(--text);flex:1;}
+  .ax-arrow{font-size:14px;color:var(--text-dim);transition:transform .25s;}
+  .ax-body{max-height:0;overflow:hidden;transition:max-height .3s ease;}
+  .ax-item.open .ax-body{max-height:600px;}
+  .ax-item.open .ax-arrow{transform:rotate(90deg);}
+  .ax-body-text{
+    padding:0 20px 18px;margin:0;font-size:15px;line-height:1.8;color:#b07d00;white-space:pre-wrap;
+  }
+
+  /* ===== 滚动渐入 ===== */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;}
+  .reveal.visible{opacity:1;transform:none;}
+
+  /* ===== 左侧目录(贴网页最左边) ===== */
+  .layout{
+    margin:0 0 0 216px;padding:76px 22px 70px;
+    max-width:calc(100% - 216px);
+  }
+  .toc{
+    position:fixed;left:0;top:52px;bottom:0;width:216px;
+    padding:22px 14px;display:flex;flex-direction:column;gap:6px;
+    border-right:1px solid rgba(0,0,0,.06);
+  }
+  .toc-item{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:11px 14px;border:none;background:transparent;border-radius:12px;
+    font-size:15px;font-weight:500;color:var(--sub);cursor:pointer;text-align:left;
+    transition:all .2s;font-family:inherit;
+  }
+  .toc-item:hover{background:rgba(0,0,0,.04);color:var(--text);}
+  .toc-item.active{background:var(--text);color:#fff;}
+  /* 目录拖动排序 */
+  .toc-item[draggable="true"]{cursor:grab;}
+  .toc-item[draggable="true"]:active{cursor:grabbing;}
+  .toc-item.dragging{opacity:.4;}
+  .toc-item.drag-over{box-shadow:inset 0 0 0 2px var(--accent);}
+  .toc-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5;flex-shrink:0;}
+  .toc-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .toc-item .label-input{width:auto;flex:1;min-width:0;font-size:14px;padding:4px 8px;}
+  .toc-item.active .toc-dot{opacity:1;background:#fff;}
+  .toc-count{margin-left:auto;font-size:12px;color:var(--sub);}
+  .toc-item.active .toc-count{color:rgba(255,255,255,.7);}
+
+  .detail-area{min-height:50vh;width:100%;max-width:none;margin:0;}
+  .detail-panel{display:none;animation:fadeUp .45s ease;}
+  .detail-panel.active{display:block;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+  /* ===== 登录 / 云端同步 ===== */
+  .auth-gate{
+    position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:rgba(245,245,247,.86);backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+  }
+  .auth-gate[hidden]{display:none;}
+  .auth-card{
+    width:100%;max-width:360px;background:#fff;border-radius:22px;
+    padding:32px 28px;box-shadow:0 20px 60px rgba(0,0,0,.12);
+  }
+  .auth-logo{font-size:20px;font-weight:700;letter-spacing:-.01em;}
+  .auth-desc{font-size:13.5px;color:var(--sub);margin:8px 0 22px;line-height:1.6;}
+  .auth-input{
+    width:100%;font-family:inherit;font-size:15px;padding:12px 14px;margin-bottom:10px;
+    border:1px solid #dcdce1;border-radius:12px;outline:none;transition:border-color .2s;
+  }
+  .auth-input:focus{border-color:var(--accent);}
+  .auth-msg{font-size:12.5px;color:#ff3b30;min-height:18px;margin-bottom:6px;line-height:1.5;}
+  .auth-btn{
+    width:100%;font-family:inherit;font-size:15px;font-weight:500;padding:12px;margin-top:8px;
+    border:none;border-radius:12px;background:#f0f0f3;color:var(--text);cursor:pointer;transition:all .2s;
+  }
+  .auth-btn:hover{background:#e8e8ed;}
+  .auth-btn.primary{background:var(--accent);color:#fff;}
+  .auth-btn.primary:hover{background:#0077ed;}
+  .nav-account{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub);}
+  .nav-account[hidden]{display:none;}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:#c7c7cc;transition:background .25s;}
+  .sync-dot.ok{background:#34c759;}
+  .sync-dot.busy{background:#ff9f0a;}
+  .sync-dot.err{background:#ff3b30;}
+  .nav-user{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .nav-logout{
+    font-family:inherit;font-size:12.5px;color:var(--sub);background:none;
+    border:1px solid #e3e3e8;border-radius:980px;padding:5px 12px;cursor:pointer;transition:all .2s;
+  }
+  .nav-logout:hover{color:#ff3b30;border-color:#ff3b30;}
+
+  @media(max-width:820px){
+    .toc{
+      position:fixed;left:0;right:0;top:52px;bottom:auto;width:auto;
+      flex-direction:row;overflow-x:auto;padding:8px 12px;gap:4px;
+      background:rgba(245,245,247,.9);backdrop-filter:blur(20px);
+    }
+    .toc-item{white-space:nowrap;padding:9px 14px;}
+    .toc-count{display:none;}
+    .layout{margin:0;max-width:100%;padding:120px 20px 60px;}
+    .detail-area{max-width:100%;}
+    #logicList{grid-template-columns:repeat(2,1fr);}
+    /* 近期目标:窄屏改回上下布局,阶段列表横向滑动 */
+    .stage-layout{grid-template-columns:1fr;gap:16px;}
+    .stage-nav{
+      position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;
+    }
+    .stage-tab{width:auto;white-space:nowrap;padding:9px 14px;}
+  }
+
+  @media(max-width:640px){
+    .nav-links{gap:16px;}
+    .nav-account{gap:6px;}
+    .nav-user{display:none;}
+    section{padding:50px 20px;}
+    header{padding:120px 20px 60px;}
+    #logicList{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-logo editable" id="navLogo" title="点击修改标题">我的成长记录</span>
+    <div class="nav-links">
+      <a href="javascript:void(0)" data-panel-link="methods">方法</a>
+      <a href="javascript:void(0)" data-panel-link="goals">目标</a>
+      <a href="javascript:void(0)" data-panel-link="logic">逻辑</a>
+      <a href="javascript:void(0)" data-panel-link="anxiety">焦虑</a>
+    </div>
+    <div class="nav-account" id="navAccount" hidden>
+      <span class="sync-dot" id="syncDot" title="同步状态"></span>
+      <span class="nav-user" id="navUser"></span>
+      <button class="nav-logout" id="logoutBtn">退出</button>
+    </div>
+  </div>
+</nav>
+
+<div class="layout">
+  <!-- 左侧目录 -->
+  <aside class="toc" id="toc">
+    <button class="toc-item active" data-panel="methods" title="点击切换,双击修改名称"><span class="toc-dot"></span><span class="toc-label">做事方法</span><span class="toc-count" id="countMethods">0</span></button>
+    <button class="toc-item" data-panel="goals" title="点击切换,双击修改名称"><span class="toc-dot"></span><span class="toc-label">近期目标</span><span class="toc-count" id="countGoals">0</span></button>
+    <button class="toc-item" data-panel="logic" title="点击切换,双击修改名称"><span class="toc-dot"></span><span class="toc-label">社媒产出逻辑</span><span class="toc-count" id="countLogic">0</span></button>
+    <button class="toc-item" data-panel="anxiety" title="点击切换,双击修改名称"><span class="toc-dot"></span><span class="toc-label">我的焦虑记录</span><span class="toc-count" id="countAnxiety">0</span></button>
+  </aside>
+
+  <div class="detail-area">
+    <!-- 做事方法 -->
+    <section id="methods" class="detail-panel active">
+      <div class="section-head">
+        <div>
+          <div class="section-title">做事方法</div>
+          <div class="section-desc">点击任意文字即可直接修改,自动保存。</div>
+        </div>
+      </div>
+      <div class="cards" id="methodsList"></div>
+      <button class="add-btn" data-add="methods">+ 添加一个方法</button>
+    </section>
+
+    <!-- 近期目标 -->
+    <section id="goals" class="detail-panel">
+      <div class="stage-layout">
+        <aside class="stage-nav" id="goalsTabs"></aside>
+        <div class="stage-main" id="goalsDetail"></div>
+      </div>
+      <button class="add-btn" data-add="goals">+ 添加一个阶段</button>
+    </section>
+
+    <!-- 社媒产出逻辑 -->
+    <section id="logic" class="detail-panel">
+      <div class="section-head">
+        <div>
+          <div class="section-title">社媒产出逻辑</div>
+          <div class="section-desc">名称 + 详细内容,点击任意文字直接修改。</div>
+        </div>
+      </div>
+      <div class="cards" id="logicList"></div>
+      <button class="add-btn" data-add="logic">+ 添加一条产出逻辑</button>
+    </section>
+
+    <!-- 我的焦虑记录 -->
+    <section id="anxiety" class="detail-panel">
+      <div class="section-head">
+        <div>
+          <div class="section-title">我的焦虑记录</div>
+        </div>
+      </div>
+      <div class="timeline" id="anxietyList"></div>
+      <button class="add-btn" data-add="anxiety">+ 记录一次焦虑</button>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <div class="sync-row">
+    <button class="sync-btn" id="exportBtn">导出备份(同步到其他设备)</button>
+    <button class="sync-btn" id="importBtn">导入备份</button>
+  </div>
+  <div class="backup-status" id="backupStatus"></div>
+  <p class="footer-note" id="footerNote">
+    内容自动保存在本浏览器。换设备时:先在旧设备点「导出备份」下载 JSON 文件,再在新设备点「导入备份」。<br>
+    也可以直接修改本 HTML 文件中的 DEFAULT_DATA 来自定义初始内容。
+  </p>
+</footer>
+
+<div class="auth-gate" id="authGate" hidden>
+  <div class="auth-card">
+    <div class="auth-logo" id="authTitle">我的私人工作台</div>
+    <p class="auth-desc">登录后,手机和电脑共用同一份记录。</p>
+    <input class="auth-input" id="authEmail" type="email" placeholder="邮箱" autocomplete="username">
+    <input class="auth-input" id="authPass" type="password" placeholder="密码(至少 6 位)" autocomplete="current-password">
+    <div class="auth-msg" id="authMsg"></div>
+    <button class="auth-btn primary" id="authLogin">登录</button>
+    <button class="auth-btn" id="authSignup">首次使用?注册账号</button>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept=".json" style="display:none;">
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ================= 数据层 ================= */
+/* 想直接改源码?改这里的示例内容即可。页面里编辑的内容会保存在浏览器本地,优先于这里的默认值。 */
+const DEFAULT_DATA = {
+  siteTitle: "我的成长记录",
+  // 目录里各模块的显示名称(双击目录项即可修改)
+  labels: { methods:"做事方法", goals:"近期目标", logic:"社媒产出逻辑", anxiety:"我的焦虑记录" },
+  methods: [
+    { tag:"专注", title:"最重要的事只有一件", body:"每天早上先做当天最重要的那一件事,做完再处理其他。避免一早就被消息淹没。" },
+    { tag:"效率", title:"5 分钟起步法", body:"不想做的事,告诉自己只做 5 分钟。通常开始之后就停不下来了。" },
+    { tag:"复盘", title:"周回顾三问", body:"每周问自己:本周最大的收获是什么?哪里可以改进?下周最重要的一件事是什么?" }
+  ],
+  goals: [
+    {
+      stage: "2026 年底",
+      direction: "大方向:先把「持续记录」这件事跑通。不追流量、不追完美,每周固定输出一次,让网站真正活起来。取舍原则:宁可少写,也不要断更。",
+      items: [
+        { when:"本周", title:"写完「做事方法」的 3 条总结", body:"每天抽 30 分钟先把想到的写下来,周末统一整理成文。", done:false },
+        { when:"11 月", title:"完成个人网站第一版上线", body:"先能跑起来,再慢慢优化样式和细节。", done:true },
+        { when:"12 月", title:"每周输出 1 篇内容", body:"题材不限,记录真实的过程就可以。", done:false }
+      ]
+    },
+    {
+      stage: "2027 年 Q1",
+      direction: "大方向:从「记录」转向「输出」,把积累的方法整理成可以复用的内容;同时开始关注账号标签和选题方向。",
+      items: [
+        { when:"1 月", title:"读完 2 本书并各写一篇总结", body:"一本思维类、一本心理类,读完一周内输出。", done:false },
+        { when:"每周", title:"运动 3 次,每次 30 分钟以上", body:"以慢跑和拉伸为主,优先安排在早晨。", done:false }
+      ]
+    }
+  ],
+  logic: [
+    { title:"账号权重逻辑", body:"不会因为一条的表现不好就判定你的账号为垃圾账号,而没有流量逻辑。所以大胆发、随便发、尝试发。" },
+    { title:"账号标签逻辑", body:"不会因为一条的不相关就打乱账号标签,所以大胆随便发、尝试发。" },
+    { title:"尝试逻辑", body:"先低成本快速试,看数据反馈再决定要不要加大投入。" },
+    { title:"直接发逻辑", body:"不用过度准备,写完就发,完成比完美重要。" },
+    { title:"不钻牛角尖逻辑", body:"一条数据不好就换下一条,不要在单条内容上反复纠结。" },
+    { title:"直接模仿逻辑", body:"找到对标账号的爆款结构,套用自己的内容快速复刻。" },
+    { title:"记录自己逻辑", body:"为了学习而记录,把自己的思考和过程当作内容素材。" },
+    { title:"成长博主逻辑", body:"这种确实会有流量、赚钱、赚米,看别人的成长、别人的生活方式,观众喜欢看这种,我也喜欢。" },
+    { title:"情绪逻辑", body:"人们就是喜欢:1.忧郁的 2.搞笑的 3.赚钱的、赚米的。" }
+  ],
+  anxiety: [
+    { date:"2026-12", title:"担心网站没人看", body:"刚搭好网站,担心写了也没人看,白忙活一场。后来想通了:这是给自己的成长记录,不是给别人的表演。" },
+    { date:"2026-11", title:"社交比较带来的焦虑", body:"刷到同龄人做得很好,觉得自己落后了。提醒自己:别人的节奏不是我的节奏,把注意力拉回今天的一小步。" },
+    { date:"2026-10", title:"未来的不确定性", body:"对下个月要做的事没把握,越想越慌。把担心的事写下来,拆成最小的下一步,焦虑就变小了。" }
+  ]
+};
+
+const STORE_KEY = "my_journal_data_v1";
+
+/* ================= 云端同步配置(Supabase) =================
+   想让手机和电脑共用同一份记录,按这几步做:
+   1. 到 supabase.com 注册并新建一个免费项目
+   2. 项目 Settings → API 里复制 Project URL 和 anon public key,填到下面两行
+   3. 到 SQL Editor 执行一次建表语句(见交付说明,含 RLS 权限)
+   4. 把本文件托管到 https 网址(如 GitHub Pages),手机和电脑登录同一账号即可
+   两行留空时,页面只用本地存储,和以前完全一样。 */
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+const CLOUD_TABLE = "workspaces";
+const LOCAL_AT_KEY = "my_journal_local_changed_v1"; // 本机最后一次改动时间
+/* SDK 加载地址,按顺序尝试(国内网络 jsdelivr 可能不稳,会自动换下一个) */
+const SUPABASE_CDN = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://esm.sh/@supabase/supabase-js@2/dist/umd/supabase.js"
+];
+
+const cloudConfigured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+let cloudOn = false; // SDK 就绪 + 客户端创建成功后才为 true
+let sb = null, cloudUser = null, pushTimer = null, pushing = false, pulling = false, appliedUserId = null;
+let data = loadData();
+
+/* 目标数据归一化:旧版是扁平数组,新版是「阶段 → (大方向 + 小目标列表)」 */
+function normalizeGoals(arr){
+  if(!Array.isArray(arr) || !arr.length) return null;
+  if(arr[0] && Array.isArray(arr[0].items)) return arr; // 已是新结构
+  return [{
+    stage: "当前阶段",
+    direction: "",
+    items: arr.map(g=>({
+      when: g.when || "", title: g.title || "", body: g.body || "", done: !!g.done
+    }))
+  }];
+}
+
+/* 把任意来源的数据(localStorage / 云端)补齐成当前版本结构 */
+function normalizeData(d){
+  const def = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  if(!d || typeof d !== "object") return def;
+  const merged = Object.assign(def, d, {
+    labels: Object.assign({}, def.labels, d.labels || {}),
+    methods: Array.isArray(d.methods) ? d.methods : def.methods,
+    goals: normalizeGoals(d.goals) || def.goals,
+    logic: Array.isArray(d.logic) ? d.logic : def.logic,
+    anxiety: Array.isArray(d.anxiety) ? d.anxiety : def.anxiety
+  });
+  delete merged.growth; // 旧版本遗留字段
+  return merged;
+}
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return normalizeData(JSON.parse(raw));
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+let saveTimer = null;
+function saveData(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    localStorage.setItem(LOCAL_AT_KEY, String(Date.now()));
+    if(cloudOn && cloudUser){
+      queuePush();
+      showToast("已保存,正在同步到云端");
+    }else{
+      showToast("已自动保存到本地");
+    }
+  }, 400);
+}
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove("show"), 1800);
+}
+
+/* ================= 渲染层 ================= */
+function render(){
+  // 网站标题(导航左上角)
+  document.getElementById("navLogo").textContent = data.siteTitle || "我的成长记录";
+  document.title = data.siteTitle || "我的成长记录";
+
+  // 目录里各模块的名称(可在目录项上双击修改)
+  data.labels = Object.assign({}, DEFAULT_DATA.labels, data.labels || {});
+  document.querySelectorAll(".toc-item").forEach(item=>{
+    const lb = item.querySelector(".toc-label");
+    if(lb) lb.textContent = data.labels[item.dataset.panel] || DEFAULT_DATA.labels[item.dataset.panel];
+  });
+
+  // 方法
+  const ml = document.getElementById("methodsList");
+  ml.innerHTML = data.methods.map((m,i)=>`
+    <div class="card reveal method-card" draggable="true" data-drag-i="${i}" style="${m.w?`width:${m.w}px;`:""}${m.h?`height:${m.h}px;`:""}">
+      <button class="del-btn" onclick="delItem('methods',${i})">✕</button>
+      <div class="drag-handle" title="拖动排序">⠿</div>
+      <span class="card-tag editable" data-sec="methods" data-i="${i}" data-key="tag">${esc(m.tag) || "点击填标签"}</span>
+      <h3 class="editable" data-sec="methods" data-i="${i}" data-key="title">${esc(m.title) || "点击填方法名"}</h3>
+      <p class="editable" data-sec="methods" data-i="${i}" data-key="body" data-area="1">${esc(m.body) || "点击填写具体做法…"}</p>
+      <div class="resize-handle" title="拖拽调整大小"></div>
+    </div>`).join("");
+
+  // 近期目标(阶段切换 + 上大方向 / 下短目标)
+  renderGoals();
+
+  // 社媒产出逻辑(名称 + 详细内容)
+  const ll = document.getElementById("logicList");
+  ll.innerHTML = data.logic.map((l,i)=>`
+    <div class="card reveal logic-card" draggable="true" data-drag-i="${i}">
+      <button class="del-btn" onclick="delItem('logic',${i})">✕</button>
+      <div class="drag-handle" title="拖动排序">⠿</div>
+      <h3 class="editable" data-sec="logic" data-i="${i}" data-key="title">${esc(l.title) || "点击填名称"}</h3>
+      <p class="editable" data-sec="logic" data-i="${i}" data-key="body" data-area="1">${esc(l.body) || "点击填写详细内容…"}</p>
+    </div>`).join("");
+
+  // 我的焦虑记录(折叠列表/手风琴:一行 日期+标题,点击展开详细内容)
+  const al = document.getElementById("anxietyList");
+  al.innerHTML = data.anxiety.map((a,i)=>`
+    <div class="ax-item reveal" data-ax-item="${i}">
+      <button class="del-btn" onclick="delItem('anxiety',${i})">✕</button>
+      <div class="ax-head">
+        <span class="ax-date editable" data-sec="anxiety" data-i="${i}" data-key="date">${esc(a.date) || "点击填日期"}</span>
+        <span class="ax-title editable" data-sec="anxiety" data-i="${i}" data-key="title">${esc(a.title) || "点击填这件焦虑的事"}</span>
+        <span class="ax-arrow">▸</span>
+      </div>
+      <div class="ax-body">
+        <p class="editable ax-body-text" data-sec="anxiety" data-i="${i}" data-key="body" data-area="1">${esc(a.body) || "点击写下当时的感受和后来怎么想开的…"}</p>
+      </div>
+    </div>`).join("");
+
+  // 更新目录计数
+  document.getElementById("countMethods").textContent = data.methods.length;
+  document.getElementById("countGoals").textContent =
+    data.goals.reduce((n,g)=>n + (g.items ? g.items.length : 0), 0);
+  document.getElementById("countLogic").textContent = data.logic.length;
+  document.getElementById("countAnxiety").textContent = data.anxiety.length;
+  observeReveal();
+}
+
+/* ================= 近期目标:阶段切换 / 大方向 / 小目标 ================= */
+let activeStage = 0;
+
+function renderGoals(){
+  const tabsEl = document.getElementById("goalsTabs");
+  const detEl = document.getElementById("goalsDetail");
+  if(!tabsEl || !detEl) return;
+
+  if(!data.goals.length) data.goals.push({ stage:"我的阶段", direction:"", items:[] });
+  if(activeStage > data.goals.length - 1) activeStage = data.goals.length - 1;
+  if(activeStage < 0) activeStage = 0;
+
+  // 左侧的阶段列表(最后一行为「新建进度」)
+  tabsEl.innerHTML = data.goals.map((g,i)=>`
+    <button class="stage-tab ${i===activeStage?"active":""}" data-stage-i="${i}">${esc(g.stage) || "未命名阶段"}</button>
+  `).join("") + `<button class="stage-add" data-add-stage="1">+ 新建进度</button>`;
+
+  const g = data.goals[activeStage];
+  if(!Array.isArray(g.logs)) g.logs = [];
+
+  // 下方详情:大方向指导 → 短时间内的目标 → 日志区
+  detEl.innerHTML = `
+    <div class="stage-headline">
+      <span class="stage-badge">当前阶段</span>
+      <span class="editable stage-name" data-sec="goals" data-i="${activeStage}" data-key="stage">${esc(g.stage) || "点击命名阶段"}</span>
+      ${data.goals.length > 1 ? `<button class="stage-del" data-del-stage="${activeStage}">删除此阶段</button>` : ""}
+    </div>
+    <div class="stage-block">
+      <div class="stage-label">大方向指导</div>
+      <div class="editable stage-direction" data-sec="goals" data-i="${activeStage}" data-key="direction" data-area="1">${esc(g.direction) || "点击写下这个阶段的大方向、原则和取舍…"}</div>
+    </div>
+    <div class="stage-block">
+      <div class="stage-label">短时间内的目标</div>
+      ${g.items.length ? g.items.map((it,j)=>`
+        <div class="goal-item ${it.done?"done":""}">
+          <div class="goal-check ${it.done?"done":""}" onclick="toggleGoalItem(${activeStage},${j})"></div>
+          <span class="goal-text">
+            <div class="goal-when editable" data-sec="goals" data-i="${activeStage}" data-sub="items" data-j="${j}" data-key="when">${esc(it.when) || "点击填时间"}</div>
+            <div class="goal-title editable" data-sec="goals" data-i="${activeStage}" data-sub="items" data-j="${j}" data-key="title">${esc(it.title) || "点击填写目标…"}</div>
+            <div class="goal-body editable" data-sec="goals" data-i="${activeStage}" data-sub="items" data-j="${j}" data-key="body" data-area="1">${esc(it.body) || "点击填写详细内容…"}</div>
+          </span>
+          <button class="del-btn" onclick="delGoalItem(${activeStage},${j})">✕</button>
+        </div>`).join("") : `<div class="goal-empty">这个阶段还没有小目标,点下面按钮添加一个吧。</div>`}
+      <button class="add-btn inner" data-add-item="1">+ 添加一个小目标</button>
+    </div>
+    <div class="stage-block">
+      <div class="stage-label">日志</div>
+      ${g.logs.length ? `<div class="log-grid">${g.logs.map((lg,k)=>`
+        <div class="log-card ${lg.open?"open":""}" data-log-k="${k}" style="${lg.w?`width:${lg.w}px;`:""}${lg.h?`height:${lg.h}px;`:""}">
+          <button class="del-btn" onclick="delGoalLog(${activeStage},${k})">✕</button>
+          <div class="log-date editable" data-sec="goals" data-i="${activeStage}" data-sub="logs" data-j="${k}" data-key="date">${esc(lg.date) || "点击填日期"}</div>
+          <div class="log-title editable" data-sec="goals" data-i="${activeStage}" data-sub="logs" data-j="${k}" data-key="title">${esc(lg.title) || "点击填写标题(今天做了什么)"}</div>
+          <div class="log-body editable" data-sec="goals" data-i="${activeStage}" data-sub="logs" data-j="${k}" data-key="body" data-area="1">${esc(lg.body) || "点击记录做了什么、思考了什么…"}</div>
+          <div class="resize-handle" title="拖拽调整大小"></div>
+        </div>`).join("")}</div>` : `<div class="goal-empty">还没有日志,点下面按钮记一条吧。</div>`}
+      <button class="add-btn inner" data-add-log="1">+ 新增日志</button>
+    </div>`;
+}
+
+/* 新建一个进度阶段(追加在最后,即排在现有列表最下方) */
+function addGoalStage(){
+  data.goals.push({ stage:"新进度", direction:"", items:[] });
+  activeStage = data.goals.length - 1;
+  renderGoals(); saveData();
+  setTimeout(()=>{
+    const el = document.querySelector("#goalsDetail .stage-name.editable");
+    if(el) startEdit(el);
+  }, 50);
+}
+
+/* 阶段列表:点击切换阶段 / 新建进度 */
+document.getElementById("goalsTabs").addEventListener("click", e=>{
+  if(e.target.closest("[data-add-stage]")){ addGoalStage(); return; }
+  const tab = e.target.closest(".stage-tab");
+  if(!tab) return;
+  activeStage = parseInt(tab.dataset.stageI, 10);
+  renderGoals();
+});
+
+/* 阶段详情:日志卡片展开/收起 + 添加小目标 / 新增日志 / 删除阶段 */
+document.getElementById("goalsDetail").addEventListener("click", e=>{
+  // 日志卡片:收起时点任意处展开;展开时点空白处收起(点文字仍进入编辑)
+  const logCard = e.target.closest(".log-card");
+  if(logCard){
+    if(e.target.closest(".del-btn") || e.target.closest(".resize-handle")) return;
+    const k = parseInt(logCard.dataset.logK, 10);
+    const log = data.goals[activeStage] && data.goals[activeStage].logs[k];
+    if(!logCard.classList.contains("open")){
+      e.stopPropagation();                 // 收起状态下不进入文字编辑
+      logCard.classList.add("open");
+      if(log) log.open = true;
+      saveData();
+      return;
+    }
+    if(!e.target.closest(".editable")){    // 已展开:点空白处收起
+      logCard.classList.remove("open");
+      if(log) log.open = false;
+      saveData();
+    }
+    return;
+  }
+  if(e.target.closest("[data-add-item]")){
+    data.goals[activeStage].items.push({ when:"", title:"", body:"", done:false });
+    saveData(); renderGoals();
+    setTimeout(()=>{
+      const items = document.querySelectorAll("#goalsDetail .goal-item");
+      const last = items[items.length - 1];
+      const el = last && last.querySelector(".editable");
+      if(el) startEdit(el);
+    }, 50);
+    return;
+  }
+  if(e.target.closest("[data-add-log]")){
+    const g = data.goals[activeStage];
+    if(!Array.isArray(g.logs)) g.logs = [];
+    g.logs.unshift({ date:"", title:"", body:"", open:true }); // 新的记在最上面
+    saveData(); renderGoals();
+    setTimeout(()=>{
+      const first = document.querySelector("#goalsDetail .log-card .editable");
+      if(first) startEdit(first);
+    }, 50);
+    return;
+  }
+  const delStageBtn = e.target.closest("[data-del-stage]");
+  if(delStageBtn){
+    data.goals.splice(activeStage, 1);
+    if(activeStage > data.goals.length - 1) activeStage = data.goals.length - 1;
+    if(activeStage < 0) activeStage = 0;
+    render(); saveData(); // 先渲染(必要时会补一个空阶段)再保存
+  }
+});
+
+
+/* 焦虑记录:点击行头折叠/展开(点可编辑文字/删除按钮时不触发) */
+document.getElementById("anxietyList").addEventListener("click", e=>{
+  if(e.target.closest(".editable") || e.target.closest(".del-btn")) return;
+  const item = e.target.closest(".ax-item");
+  if(item) item.classList.toggle("open");
+});
+
+function esc(s){
+  return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+/* ================= 交互:目录切换 ================= */
+function switchPanel(name){
+  document.querySelectorAll(".detail-panel").forEach(p=>p.classList.toggle("active", p.id===name));
+  document.querySelectorAll(".toc-item").forEach(b=>b.classList.toggle("active", b.dataset.panel===name));
+  // 切换后重新绑定滚动渐入(隐藏面板的元素不触发)
+  observeReveal();
+  // 移动端切到对应面板时滚动到内容
+  if(window.matchMedia("(max-width:760px)").matches){
+    document.querySelector(".detail-area").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+}
+document.querySelectorAll(".toc-item").forEach(btn=>{
+  btn.addEventListener("click", e=>{
+    if(e.target.tagName === "INPUT") return;   // 正在改名时不切换面板
+    switchPanel(btn.dataset.panel);
+  });
+});
+
+/* ================= 交互:双击目录项,修改模块名称 ================= */
+function editModuleLabel(panel){
+  const item = document.querySelector(`.toc-item[data-panel="${panel}"]`);
+  if(!item) return;
+  const label = item.querySelector(".toc-label");
+  if(!label || label._editing) return;
+  label._editing = true;
+  const old = data.labels[panel] || DEFAULT_DATA.labels[panel];
+  item.draggable = false;              // 编辑时先关掉拖动,避免误触
+
+  const input = document.createElement("input");
+  input.className = "inline-input label-input";
+  input.value = old;
+  label.style.display = "none";
+  label.after(input);
+  input.focus();
+  input.select();
+
+  const finish = save=>{
+    if(input._done) return;
+    input._done = true;
+    const val = input.value.trim();
+    input.remove();
+    label.style.display = "";
+    label._editing = false;
+    item.draggable = true;
+    if(save && val && val !== old){
+      data.labels[panel] = val;
+      saveData();
+      render();
+    }
+  };
+  input.addEventListener("blur", ()=>finish(true));
+  input.addEventListener("keydown", ev=>{
+    ev.stopPropagation();
+    if(ev.key === "Enter"){ ev.preventDefault(); input.blur(); }
+    else if(ev.key === "Escape"){ ev.preventDefault(); finish(false); }
+  });
+  input.addEventListener("click", ev=>ev.stopPropagation());
+  input.addEventListener("dblclick", ev=>ev.stopPropagation());
+}
+document.querySelectorAll(".toc-item").forEach(item=>{
+  item.addEventListener("dblclick", e=>{
+    if(e.target.tagName === "INPUT") return;
+    e.preventDefault();
+    editModuleLabel(item.dataset.panel);
+  });
+});
+
+/* ================= 交互:拖动调整目录顺序 ================= */
+const TOC_ORDER_KEY = "my_journal_toc_order_v1";
+function applyTocOrder(order){
+  const toc = document.getElementById("toc");
+  const nav = document.querySelector(".nav-links");
+  order.forEach(name=>{
+    const item = toc.querySelector(`.toc-item[data-panel="${name}"]`);
+    if(item) toc.appendChild(item);                        // appendChild 会移动节点 => 重排
+    const link = nav.querySelector(`[data-panel-link="${name}"]`);
+    if(link) nav.appendChild(link);
+  });
+}
+let tocOrder = (()=>{
+  const names = [...document.querySelectorAll(".toc-item")].map(b=>b.dataset.panel);
+  let saved = [];
+  try{ saved = JSON.parse(localStorage.getItem(TOC_ORDER_KEY) || "[]"); }catch(e){}
+  const order = saved.filter(n=>names.includes(n));       // 过滤已删除的模块
+  names.forEach(n=>{ if(!order.includes(n)) order.push(n); }); // 补上新增的模块
+  applyTocOrder(order);
+  return order;
+})();
+let tocDragName = null;
+document.querySelectorAll(".toc-item").forEach(item=>{
+  item.draggable = true;
+  item.addEventListener("dragstart", e=>{
+    tocDragName = item.dataset.panel;
+    item.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", tocDragName);
+  });
+  item.addEventListener("dragend", ()=>{
+    item.classList.remove("dragging");
+    document.querySelectorAll(".toc-item").forEach(b=>b.classList.remove("drag-over"));
+    tocDragName = null;
+  });
+  item.addEventListener("dragover", e=>{
+    if(!tocDragName || item.dataset.panel === tocDragName) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    item.classList.add("drag-over");
+  });
+  item.addEventListener("dragleave", ()=> item.classList.remove("drag-over"));
+  item.addEventListener("drop", e=>{
+    e.preventDefault();
+    item.classList.remove("drag-over");
+    const from = tocOrder.indexOf(tocDragName);
+    const to = tocOrder.indexOf(item.dataset.panel);
+    if(from < 0 || to < 0 || from === to) return;
+    tocOrder.splice(from,1);
+    tocOrder.splice(to,0,tocDragName);
+    applyTocOrder(tocOrder);
+    localStorage.setItem(TOC_ORDER_KEY, JSON.stringify(tocOrder));
+    showToast("目录顺序已更新");
+  });
+});
+
+/* ================= 交互:点击任意文字直接修改 ================= */
+/* 通用内联编辑器:点击可编辑元素 → 变输入框 → 失焦/回车保存 */
+document.addEventListener("click", e=>{
+  const el = e.target.closest(".editable");
+  if(!el || el._editing) return;
+  e.stopPropagation();
+  startEdit(el);
+});
+
+function startEdit(el){
+  if(el._editing) return;
+  const isArea = el.dataset.area === "1";
+  const cur = el.textContent.trim();
+  // 占位提示文字不算真实内容
+  const ph = cur.startsWith("点击") ? "" : cur;
+
+  el._editing = true;
+  el.classList.add("editing");
+
+  const input = document.createElement(isArea ? "textarea" : "input");
+  input.className = isArea ? "inline-textarea" : "inline-input";
+  if(isArea) input.rows = 6; // 多行框初始更高,约6行
+  input.value = ph;
+  input.placeholder = el.dataset.ph || "输入内容…";
+  el.textContent = "";
+  el.appendChild(input);
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+
+  let done = false;
+  const finish = (save)=>{
+    if(done) return; done = true;
+    el._editing = false;
+    el.classList.remove("editing");
+    if(save){
+      const val = input.value.trim();
+      if(el.id === "navLogo"){
+        data.siteTitle = val;
+        el.textContent = val || "我的成长记录";
+        document.title = val || "我的成长记录";
+      }else{
+        const {sec, i, key, sub, j} = el.dataset;
+        if(sub !== undefined){
+          // 嵌套字段:如 goals[阶段].items[小目标].xxx
+          data[sec][i][sub][j][key] = val;
+        }else{
+          data[sec][i][key] = val;
+        }
+        el.textContent = val || "点击填写…";
+        // 改了阶段名,标签栏要同步
+        if(sec === "goals" && key === "stage") renderGoals();
+      }
+      saveData();
+    }else{
+      // Escape 取消:恢复原显示文本
+      const restored = ph;
+      el.textContent = restored || "点击填写…";
+    }
+  };
+  input.addEventListener("blur", ()=>finish(true));
+  input.addEventListener("keydown", ev=>{
+    if(isArea){
+      // 多行文本框:Tab 在光标处插入两个全角空格;Ctrl+Enter 保存
+      if(ev.key === "Tab"){
+        ev.preventDefault();
+        const s = input.selectionStart, e = input.selectionEnd;
+        input.value = input.value.slice(0,s) + "　　" + input.value.slice(e);
+        input.selectionStart = input.selectionEnd = s + 2;
+      }else if(ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)){
+        input.blur();
+      }
+    }else{
+      if(ev.key === "Enter"){ ev.preventDefault(); input.blur(); }
+      if(ev.key === "Escape"){ ev.preventDefault(); finish(false); }
+    }
+  });
+}
+
+/* 顶部导航链接 → 切换面板 */
+document.querySelectorAll("[data-panel-link]").forEach(a=>{
+  a.addEventListener("click", ()=>switchPanel(a.dataset.panelLink));
+});
+
+document.querySelectorAll(".add-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const sec = btn.dataset.add;
+    if(sec==="goals"){ addGoalStage(); return; }
+    if(sec==="methods") data.methods.push({tag:"",title:"",body:""});
+    if(sec==="logic") data.logic.push({title:"",body:""});
+    if(sec==="anxiety") data.anxiety.unshift({date:"",title:"",body:""});
+    saveData(); render();
+    // 自动让新增的那条进入编辑(定位到新条目的名称输入框)
+    setTimeout(()=>{
+      const panel = document.getElementById(sec);
+      const newIdx = data[sec].length - 1; // 新条目索引(anxiety 用 unshift,在开头)
+      const targetIdx = (sec === "anxiety") ? 0 : newIdx;
+      const el = panel.querySelector(`.editable[data-sec="${sec}"][data-i="${targetIdx}"]`);
+      if(el) startEdit(el);
+    }, 50);
+  });
+});
+
+function delItem(sec, i){
+  data[sec].splice(i,1);
+  saveData(); render();
+}
+function toggleGoalItem(si, j){
+  data.goals[si].items[j].done = !data.goals[si].items[j].done;
+  saveData(); renderGoals();
+  // 重新计算计数
+  document.getElementById("countGoals").textContent =
+    data.goals.reduce((n,g)=>n + g.items.length, 0);
+}
+function delGoalItem(si, j){
+  data.goals[si].items.splice(j,1);
+  saveData(); renderGoals();
+  document.getElementById("countGoals").textContent =
+    data.goals.reduce((n,g)=>n + g.items.length, 0);
+}
+function delGoalLog(si, k){
+  data.goals[si].logs.splice(k,1);
+  saveData(); renderGoals();
+}
+
+/* ================= 交互:卡片拖拽排序(做事方法 + 社媒产出逻辑) ================= */
+/* 数据驱动:拖拽只改对应数组顺序,再统一 render */
+function makeSortable(listEl, cardSelector, dataArr){
+  let dragFrom = null;
+  let dragEl = null;
+
+  listEl.addEventListener("dragstart", e=>{
+    const card = e.target.closest(cardSelector);
+    if(!card) return;
+    // 若从可编辑文字/输入框/按钮/调整手柄出发,不触发拖拽
+    if(e.target.closest(".editable,input,textarea,button,.resize-handle")){ e.preventDefault(); return; }
+    dragFrom = parseInt(card.dataset.dragI, 10);
+    dragEl = card;
+    card.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    try{ e.dataTransfer.setData("text/plain", String(dragFrom)); }catch(_){}
+  });
+
+  listEl.addEventListener("dragend", e=>{
+    const card = e.target.closest(cardSelector);
+    if(card) card.classList.remove("dragging");
+    listEl.querySelectorAll(".drag-over").forEach(c=>c.classList.remove("drag-over"));
+    dragFrom = null; dragEl = null;
+  });
+
+  listEl.addEventListener("dragover", e=>{
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const card = e.target.closest(cardSelector);
+    listEl.querySelectorAll(".drag-over").forEach(c=>{ if(c!==card) c.classList.remove("drag-over"); });
+    if(card && card !== dragEl) card.classList.add("drag-over");
+  });
+
+  listEl.addEventListener("drop", e=>{
+    e.preventDefault();
+    const card = e.target.closest(cardSelector);
+    if(!card || dragFrom === null) return;
+    const to = parseInt(card.dataset.dragI, 10);
+    if(dragFrom === to) return;
+    const [moved] = dataArr.splice(dragFrom, 1);
+    dataArr.splice(to, 0, moved);
+    saveData();
+    render();
+  });
+}
+makeSortable(document.getElementById("methodsList"), ".method-card", data.methods);
+makeSortable(document.getElementById("logicList"), ".logic-card", data.logic);
+
+/* ================= 交互:做事方法卡片自由调整宽高 ================= */
+(function(){
+  const list = document.getElementById("methodsList");
+  if(!list) return;
+
+  list.addEventListener("pointerdown", e=>{
+    const handle = e.target.closest(".resize-handle");
+    if(!handle) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const card = handle.closest(".method-card");
+    const idx = parseInt(card.dataset.dragI, 10);
+    const startX = e.clientX, startY = e.clientY;
+    const startW = card.offsetWidth, startH = card.offsetHeight;
+    const MIN_W = 240, MIN_H = 120;
+    card.style.transition = "none";
+
+    function onMove(ev){
+      const w = Math.max(MIN_W, startW + (ev.clientX - startX));
+      const h = Math.max(MIN_H, startH + (ev.clientY - startY));
+      card.style.width = w + "px";
+      card.style.height = h + "px";
+    }
+    function onUp(ev){
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      card.style.transition = "";
+      // 保存到数据
+      const finalW = Math.max(MIN_W, startW + (ev.clientX - startX));
+      const finalH = Math.max(MIN_H, startH + (ev.clientY - startY));
+      data.methods[idx].w = Math.round(finalW);
+      data.methods[idx].h = Math.round(finalH);
+      saveData();
+    }
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  });
+})();
+
+/* ================= 交互:阶段日志卡片自由调整大小 ================= */
+(function(){
+  const wrap = document.getElementById("goalsDetail");
+  if(!wrap) return;
+  wrap.addEventListener("pointerdown", e=>{
+    const handle = e.target.closest(".resize-handle");
+    if(!handle) return;
+    const card = handle.closest(".log-card");
+    if(!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const k = parseInt(card.dataset.logK, 10);
+    const startX = e.clientX, startY = e.clientY;
+    const startW = card.offsetWidth, startH = card.offsetHeight;
+    const MIN_W = 200, MIN_H = 70;
+    card.style.transition = "none";
+
+    function onMove(ev){
+      card.style.width = Math.max(MIN_W, startW + (ev.clientX - startX)) + "px";
+      card.style.height = Math.max(MIN_H, startH + (ev.clientY - startY)) + "px";
+    }
+    function onUp(ev){
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      card.style.transition = "";
+      const log = data.goals[activeStage] && data.goals[activeStage].logs[k];
+      if(log){
+        log.w = Math.round(Math.max(MIN_W, startW + (ev.clientX - startX)));
+        log.h = Math.round(Math.max(MIN_H, startH + (ev.clientY - startY)));
+        saveData();
+      }
+    }
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  });
+})();
+
+/* ================= 数据同步:导出 / 导入 / 重置 ================= */
+const BACKUP_KEY = "my_journal_last_backup_v1";  // 上次备份时间(只在本机)
+const BACKUP_REMIND_DAYS = 7;                    // 超过多少天提醒备份
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "我的成长记录备份_" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  localStorage.setItem(BACKUP_KEY, String(Date.now())); // 记录本次备份时间
+  updateBackupStatus();
+  showToast("备份已下载");
+}
+document.getElementById("exportBtn").addEventListener("click", exportBackup);
+
+/* 上次备份时间提示 + 导出提醒 */
+function fmtBackupTime(ts){
+  const d = new Date(ts), p = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function getLastBackup(){
+  const raw = localStorage.getItem(BACKUP_KEY);
+  return raw ? parseInt(raw, 10) : 0;
+}
+function updateBackupStatus(){
+  const el = document.getElementById("backupStatus");
+  if(!el) return;
+  const ts = getLastBackup();
+  if(!ts){
+    el.classList.add("warn");
+    el.innerHTML = `还没有备份过。数据只保存在这个浏览器里,建议先导出一份。<button class="bk-link">立即备份</button>`;
+  }else{
+    const days = Math.floor((Date.now() - ts) / 86400000);
+    if(days >= BACKUP_REMIND_DAYS){
+      el.classList.add("warn");
+      el.innerHTML = `上次备份:${fmtBackupTime(ts)}(${days} 天前),有点久了,建议再导出一份。<button class="bk-link">立即备份</button>`;
+    }else{
+      el.classList.remove("warn");
+      el.innerHTML = `上次备份:${fmtBackupTime(ts)}(${days === 0 ? "今天" : days + " 天前"})`;
+    }
+  }
+  const btn = el.querySelector(".bk-link");
+  if(btn) btn.addEventListener("click", exportBackup);
+}
+
+document.getElementById("importBtn").addEventListener("click", ()=>{
+  document.getElementById("importFile").click();
+});
+document.getElementById("importFile").addEventListener("change", e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const imported = JSON.parse(reader.result);
+      if(!imported.methods || !imported.goals) throw new Error("格式不对");
+      // 兼容旧版备份里的扁平目标结构
+      imported.goals = normalizeGoals(imported.goals) || [];
+      data = imported;
+      activeStage = 0;
+      saveData(); render();
+      showToast("导入成功");
+    }catch(err){
+      showToast("导入失败:文件格式不正确");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* ================= 滚动渐入 ================= */
+let io = null;
+function observeReveal(){
+  if(io) io.disconnect();
+  io = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add("visible"); io.unobserve(en.target);} });
+  }, {threshold:.12});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+}
+
+/* ================= 云端同步(Supabase) ================= */
+function setSync(state){
+  const dot = document.getElementById("syncDot");
+  if(dot) dot.className = "sync-dot" + (state ? " " + state : "");
+}
+function showGate(show){
+  const gate = document.getElementById("authGate");
+  if(gate) gate.hidden = !show;
+}
+function setAccountUI(user){
+  const wrap = document.getElementById("navAccount");
+  if(!wrap) return;
+  wrap.hidden = !user;
+  const u = document.getElementById("navUser");
+  if(u && user) u.textContent = user.email || "";
+}
+function queuePush(){
+  if(!cloudOn || !cloudUser) return;
+  setSync("busy");
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushCloud, 900);
+}
+async function pushCloud(){
+  if(!cloudOn || !cloudUser) return;
+  if(pushing){ queuePush(); return; }
+  pushing = true; setSync("busy");
+  try{
+    const now = new Date().toISOString();
+    const { error } = await sb.from(CLOUD_TABLE).upsert(
+      { user_id: cloudUser.id, payload: data, updated_at: now },
+      { onConflict: "user_id" }
+    );
+    if(error) throw error;
+    localStorage.setItem(LOCAL_AT_KEY, String(Date.parse(now)));
+    setSync("ok");
+  }catch(err){
+    setSync("err");
+    console.warn("云端保存失败:", err);
+  }finally{
+    pushing = false;
+  }
+}
+async function pullCloud(){
+  if(!cloudOn || !cloudUser || pulling) return;
+  pulling = true; setSync("busy");
+  try{
+    const { data: row, error } = await sb.from(CLOUD_TABLE)
+      .select("payload, updated_at").eq("user_id", cloudUser.id).maybeSingle();
+    if(error) throw error;
+    if(!row){ await pushCloud(); return; }         // 云端还没有记录:把本机内容传上去
+    const remoteTs = Date.parse(row.updated_at) || 0;
+    const localTs = parseInt(localStorage.getItem(LOCAL_AT_KEY) || "0", 10);
+    if(localTs > remoteTs + 1000){
+      await pushCloud();                            // 本机有还没上传的改动:以本机为准
+    }else if(remoteTs > localTs){
+      data = normalizeData(row.payload);            // 云端更新:拉下来覆盖本地
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      localStorage.setItem(LOCAL_AT_KEY, String(remoteTs));
+      render();
+      setSync("ok");
+    }else{
+      setSync("ok");
+    }
+  }catch(err){
+    setSync("err");
+    console.warn("云端读取失败:", err);
+  }finally{
+    pulling = false;
+  }
+}
+
+/* 依次尝试多个 CDN 加载 Supabase SDK */
+function loadScriptOnce(src){
+  return new Promise(resolve=>{
+    const s = document.createElement("script");
+    s.src = src; s.async = true;
+    s.onload = ()=>resolve(true);
+    s.onerror = ()=>resolve(false);
+    document.head.appendChild(s);
+  });
+}
+async function ensureSupabaseSDK(){
+  if(window.supabase && window.supabase.createClient) return true;
+  for(const src of SUPABASE_CDN){
+    const loaded = await loadScriptOnce(src);
+    if(loaded && window.supabase && window.supabase.createClient) return true;
+  }
+  return false;
+}
+
+async function initCloud(){
+  const note = document.getElementById("footerNote");
+  if(!cloudConfigured){
+    if(note) note.textContent = "内容自动保存在本浏览器。想在手机和电脑之间同步:在 index.html 里填好 SUPABASE_URL / SUPABASE_ANON_KEY,并把网页托管成 https 网址。";
+    return;
+  }
+
+  const emailEl = document.getElementById("authEmail");
+  const passEl  = document.getElementById("authPass");
+  const msgEl   = document.getElementById("authMsg");
+  const say = (text, ok)=>{
+    msgEl.textContent = text || "";
+    msgEl.style.color = ok ? "#34c759" : "#ff3b30";
+  };
+
+  async function submit(mode){
+    if(!cloudOn){ say("同步组件没有加载成功,请检查网络后刷新页面"); return; }
+    const email = emailEl.value.trim(), pwd = passEl.value;
+    if(!email || pwd.length < 6){ say("请填写邮箱,密码至少 6 位"); return; }
+    say("处理中…", true);
+    if(mode === "signup"){
+      const { data: res, error } = await sb.auth.signUp({ email, password: pwd });
+      if(error){ say(error.message); return; }
+      if(!res.session){ say("注册成功,请到邮箱点确认链接后再登录", true); return; }
+    }else{
+      const { error } = await sb.auth.signInWithPassword({ email, password: pwd });
+      if(error){ say(error.message); return; }
+    }
+    passEl.value = "";
+  }
+  document.getElementById("authLogin").addEventListener("click", ()=>submit("login"));
+  document.getElementById("authSignup").addEventListener("click", ()=>submit("signup"));
+  passEl.addEventListener("keydown", e=>{ if(e.key === "Enter") submit("login"); });
+  document.getElementById("logoutBtn").addEventListener("click", async ()=>{
+    clearTimeout(pushTimer);
+    if(cloudUser) await pushCloud();
+    if(sb) await sb.auth.signOut();
+  });
+
+  // 先显示登录界面,同时后台加载 SDK,避免白屏等待
+  showGate(true);
+  say("正在加载同步组件…", true);
+  const sdkReady = await ensureSupabaseSDK();
+  if(!sdkReady){
+    showGate(true);
+    say("同步组件加载失败(网络受限)。你的本地记录不受影响,刷新页面可重试。");
+    if(note) note.textContent = "云端组件加载失败,当前无法登录。本地记录仍然安全保存在本浏览器。";
+    return;
+  }
+  cloudOn = true;
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  say("", true);
+
+  async function applySession(session){
+    const uid = session ? session.user.id : null;
+    cloudUser = session ? session.user : null;
+    setAccountUI(cloudUser);
+    showGate(!cloudUser);
+    if(uid && uid !== appliedUserId) await pullCloud();
+    appliedUserId = uid;
+  }
+  sb.auth.onAuthStateChange((_evt, session)=>{ applySession(session); });
+  const { data: sess } = await sb.auth.getSession();
+  await applySession(sess.session);
+
+  if(note) note.textContent = "云端同步已开启:登录同一个账号,手机和电脑共用同一份记录。导出备份可作为离线保险。";
+
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.visibilityState === "hidden" && cloudOn && cloudUser){
+      clearTimeout(pushTimer);
+      pushCloud();
+    }
+  });
+  window.addEventListener("online", ()=>{
+    if(cloudOn && cloudUser) pullCloud();
+  });
+}
+
+render();
+updateBackupStatus();
+initCloud();
+
+/* 打开页面时:如果从未备份或已超过提醒周期,轻提示一次 */
+(function(){
+  const ts = getLastBackup();
+  if(!ts || Date.now() - ts >= BACKUP_REMIND_DAYS * 86400000){
+    setTimeout(()=>{
+      showToast(ts ? "已经很久没备份了,记得导出一次备份" : "还没有备份过,建议先导出一次备份");
+    }, 1200);
+  }
+})();
+</script>
+</body>
+</html>
