@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>我的成长记录</title>
+<!-- 添加到手机主屏幕时的图标与显示方式(icon.png 需与 index.html 放在同一目录) -->
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="成长记录">
+<meta name="theme-color" content="#f5f5f7">
 <style>
   :root{
     --bg:#f5f5f7;
@@ -355,32 +363,53 @@
   .nav-logout:hover{color:#ff3b30;border-color:#ff3b30;}
 
   @media(max-width:820px){
+    body{overflow-x:hidden;}                     /* 防止卡片撑出屏幕造成横向错位 */
+    nav{background:#f5f5f7;}                     /* 固定栏改成不透明,避免内容从半透明层下透出来 */
     .toc{
       position:fixed;left:0;right:0;top:52px;bottom:auto;width:auto;
       flex-direction:row;overflow-x:auto;padding:8px 12px;gap:4px;
-      background:rgba(245,245,247,.9);backdrop-filter:blur(20px);
+      background:#f5f5f7;border-bottom:1px solid rgba(0,0,0,.08);
+      -webkit-overflow-scrolling:touch;
     }
+    .toc::-webkit-scrollbar{display:none;}
     .toc-item{white-space:nowrap;padding:9px 14px;}
     .toc-count{display:none;}
-    .layout{margin:0;max-width:100%;padding:120px 20px 60px;}
+    .layout{margin:0;max-width:100%;padding:120px 16px 60px;}
     .detail-area{max-width:100%;}
     #logicList{grid-template-columns:repeat(2,1fr);}
     /* 近期目标:窄屏改回上下布局,阶段列表横向滑动 */
     .stage-layout{grid-template-columns:1fr;gap:16px;}
     .stage-nav{
       position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;
+      -webkit-overflow-scrolling:touch;
     }
+    .stage-nav::-webkit-scrollbar{display:none;}
     .stage-tab{width:auto;white-space:nowrap;padding:9px 14px;}
+    .log-card{max-width:100%;}                   /* 桌面端拉宽过的日志卡片不超出屏幕 */
+    .stage-block,.ax-item,.goal-item{max-width:100%;}
   }
 
   @media(max-width:640px){
-    .nav-links{gap:16px;}
+    .nav-links{display:none;}                    /* 手机上目录横条已能切换,避免顶部挤成两行 */
     .nav-account{gap:6px;}
     .nav-user{display:none;}
-    section{padding:50px 20px;}
+    section{padding:50px 16px;}
     header{padding:120px 20px 60px;}
     #logicList{grid-template-columns:1fr;}
+    .stage-name{font-size:19px;}
   }
+
+  /* 触屏设备:去掉点击后残留的悬浮位移,否则卡片会一直"浮"着、彼此压住 */
+  @media(hover:none){
+    .card:hover{transform:none;box-shadow:var(--shadow);}
+    .editable:hover{background:transparent;box-shadow:none;}
+    .ax-item:hover,.log-card:hover{box-shadow:none;}
+    .method-card .resize-handle,.log-card .resize-handle{opacity:1;}
+    .card .del-btn,.goal-item .del-btn,.log-card .del-btn{opacity:.5;}
+  }
+
+  /* 触屏上拖动手柄时不触发页面滚动 */
+  .resize-handle,.drag-handle{touch-action:none;}
 </style>
 </head>
 <body>
