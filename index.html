@@ -284,6 +284,8 @@
     position:fixed;left:0;top:52px;bottom:0;width:216px;
     padding:22px 14px;display:flex;flex-direction:column;gap:6px;
     border-right:1px solid rgba(0,0,0,.06);
+    z-index:90;              /* 必须高于内容区,否则滚动时卡片会盖到目录条上 */
+    background:var(--bg);    /* 不透明底色,避免内容从目录条下面透出来 */
   }
   .toc-item{
     display:flex;align-items:center;gap:10px;width:100%;
@@ -372,7 +374,7 @@
       -webkit-overflow-scrolling:touch;
     }
     .toc::-webkit-scrollbar{display:none;}
-    .toc-item{white-space:nowrap;padding:9px 14px;}
+    .toc-item{width:auto;flex:0 0 auto;white-space:nowrap;padding:9px 14px;}
     .toc-count{display:none;}
     .layout{margin:0;max-width:100%;padding:120px 16px 60px;}
     .detail-area{max-width:100%;}
@@ -384,7 +386,8 @@
       -webkit-overflow-scrolling:touch;
     }
     .stage-nav::-webkit-scrollbar{display:none;}
-    .stage-tab{width:auto;white-space:nowrap;padding:9px 14px;}
+    .stage-tab{width:auto;flex:0 0 auto;max-width:70vw;white-space:nowrap;padding:9px 14px;}
+    .stage-add{width:auto;flex:0 0 auto;margin-top:0;white-space:nowrap;padding:9px 14px;}
     .log-card{max-width:100%;}                   /* 桌面端拉宽过的日志卡片不超出屏幕 */
     .stage-block,.ax-item,.goal-item{max-width:100%;}
   }
