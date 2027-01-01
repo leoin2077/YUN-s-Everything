@@ -328,6 +328,19 @@
   .auth-btn:hover{background:#e8e8ed;}
   .auth-btn.primary{background:var(--accent);color:#fff;}
   .auth-btn.primary:hover{background:#0077ed;}
+  .nav-right{display:flex;align-items:center;gap:18px;}
+  .nav-gear{
+    font-family:inherit;font-size:12.5px;color:var(--sub);background:none;
+    border:1px solid #e3e3e8;border-radius:980px;padding:5px 12px;cursor:pointer;transition:all .2s;
+  }
+  .nav-gear:hover{color:var(--accent);border-color:var(--accent);}
+  #settingsGate{z-index:400;}
+  #settingsGate .auth-card{max-width:410px;}
+  .auth-link{
+    display:block;margin:14px auto 0;background:none;border:none;font-family:inherit;
+    font-size:12.5px;color:var(--sub);text-decoration:underline;cursor:pointer;
+  }
+  .auth-link:hover{color:var(--accent);}
   .nav-account{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub);}
   .nav-account[hidden]{display:none;}
   .sync-dot{width:7px;height:7px;border-radius:50%;background:#c7c7cc;transition:background .25s;}
@@ -375,16 +388,19 @@
 <nav>
   <div class="nav-inner">
     <span class="nav-logo editable" id="navLogo" title="点击修改标题">我的成长记录</span>
-    <div class="nav-links">
-      <a href="javascript:void(0)" data-panel-link="methods">方法</a>
-      <a href="javascript:void(0)" data-panel-link="goals">目标</a>
-      <a href="javascript:void(0)" data-panel-link="logic">逻辑</a>
-      <a href="javascript:void(0)" data-panel-link="anxiety">焦虑</a>
-    </div>
-    <div class="nav-account" id="navAccount" hidden>
-      <span class="sync-dot" id="syncDot" title="同步状态"></span>
-      <span class="nav-user" id="navUser"></span>
-      <button class="nav-logout" id="logoutBtn">退出</button>
+    <div class="nav-right">
+      <div class="nav-links">
+        <a href="javascript:void(0)" data-panel-link="methods">方法</a>
+        <a href="javascript:void(0)" data-panel-link="goals">目标</a>
+        <a href="javascript:void(0)" data-panel-link="logic">逻辑</a>
+        <a href="javascript:void(0)" data-panel-link="anxiety">焦虑</a>
+      </div>
+      <div class="nav-account" id="navAccount" hidden>
+        <span class="sync-dot" id="syncDot" title="同步状态"></span>
+        <span class="nav-user" id="navUser"></span>
+        <button class="nav-logout" id="logoutBtn">退出</button>
+      </div>
+      <button class="nav-gear" id="cfgBtn" title="云端同步设置">设置</button>
     </div>
   </div>
 </nav>
@@ -466,6 +482,23 @@
     <div class="auth-msg" id="authMsg"></div>
     <button class="auth-btn primary" id="authLogin">登录</button>
     <button class="auth-btn" id="authSignup">首次使用?注册账号</button>
+    <button class="auth-link" id="authCfg">云端同步设置</button>
+  </div>
+</div>
+
+<div class="auth-gate" id="settingsGate" hidden>
+  <div class="auth-card">
+    <div class="auth-logo">云端同步设置</div>
+    <p class="auth-desc">
+      把 Supabase 项目的 Project URL 和 anon public key 粘贴到下面,保存后自动连接。
+      这两项只存在你自己的浏览器里,不会上传到别处。
+    </p>
+    <input class="auth-input" id="cfgUrl" type="text" spellcheck="false" placeholder="https://xxxx.supabase.co" autocomplete="off">
+    <input class="auth-input" id="cfgKey" type="text" spellcheck="false" placeholder="anon public key / publishable key" autocomplete="off">
+    <div class="auth-msg" id="cfgMsg"></div>
+    <button class="auth-btn primary" id="cfgSave">保存并连接</button>
+    <button class="auth-btn" id="cfgClear">清除配置,回到纯本地模式</button>
+    <button class="auth-btn" id="cfgClose">取消</button>
   </div>
 </div>
 
@@ -524,15 +557,13 @@ const DEFAULT_DATA = {
 
 const STORE_KEY = "my_journal_data_v1";
 
-/* ================= 云端同步配置(Supabase) =================
-   想让手机和电脑共用同一份记录,按这几步做:
-   1. 到 supabase.com 注册并新建一个免费项目
-   2. 项目 Settings → API 里复制 Project URL 和 anon public key,填到下面两行
-   3. 到 SQL Editor 执行一次建表语句(见交付说明,含 RLS 权限)
-   4. 把本文件托管到 https 网址(如 GitHub Pages),手机和电脑登录同一账号即可
-   两行留空时,页面只用本地存储,和以前完全一样。 */
+/* ================= 云端同步(Supabase) =================
+   不需要改代码:点页面右上角「设置」,把 Supabase 的
+   Project URL 和 anon public key 粘进去保存即可,配置只存在你自己的浏览器里。
+   下面两行是可选的源码级默认值(例如你想让同一个部署文件默认连某个项目),留空即可。 */
 const SUPABASE_URL = "";
 const SUPABASE_ANON_KEY = "";
+const CFG_KEY = "my_journal_supabase_cfg_v1";   // 界面里填的配置存在这
 const CLOUD_TABLE = "workspaces";
 const LOCAL_AT_KEY = "my_journal_local_changed_v1"; // 本机最后一次改动时间
 /* SDK 加载地址,按顺序尝试(国内网络 jsdelivr 可能不稳,会自动换下一个) */
@@ -542,9 +573,19 @@ const SUPABASE_CDN = [
   "https://esm.sh/@supabase/supabase-js@2/dist/umd/supabase.js"
 ];
 
-const cloudConfigured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+function loadCfg(){
+  try{
+    const raw = localStorage.getItem(CFG_KEY);
+    if(raw){
+      const c = JSON.parse(raw);
+      if(c && c.url && c.key) return { url: c.url, key: c.key };
+    }
+  }catch(e){}
+  return { url: SUPABASE_URL, key: SUPABASE_ANON_KEY };
+}
+let cfg = loadCfg();
 let cloudOn = false; // SDK 就绪 + 客户端创建成功后才为 true
-let sb = null, cloudUser = null, pushTimer = null, pushing = false, pulling = false, appliedUserId = null;
+let sb = null, cloudUser = null, pushTimer = null, pushing = false, pulling = false, appliedUserId = null, authBound = false;
 let data = loadData();
 
 /* 目标数据归一化:旧版是扁平数组,新版是「阶段 → (大方向 + 小目标列表)」 */
@@ -1353,58 +1394,122 @@ async function ensureSupabaseSDK(){
   return false;
 }
 
-async function initCloud(){
-  const note = document.getElementById("footerNote");
-  if(!cloudConfigured){
-    if(note) note.textContent = "内容自动保存在本浏览器。想在手机和电脑之间同步:在 index.html 里填好 SUPABASE_URL / SUPABASE_ANON_KEY,并把网页托管成 https 网址。";
-    return;
-  }
-
+/* —— 登录 / 设置界面的通用工具 —— */
+function sayGate(text, ok){
+  const msgEl = document.getElementById("authMsg");
+  if(!msgEl) return;
+  msgEl.textContent = text || "";
+  msgEl.style.color = ok ? "#34c759" : "#ff3b30";
+}
+function friendlyErr(err){
+  const m = (err && err.message) || "未知错误";
+  if(/Invalid login credentials/i.test(m)) return "邮箱或密码不正确";
+  if(/Email not confirmed/i.test(m)) return "邮箱还没确认,请先去邮箱点确认链接";
+  if(/already registered/i.test(m)) return "这个邮箱已注册,直接点「登录」即可";
+  if(/Invalid API key|No API key/i.test(m)) return "anon key 不对,请点「云端同步设置」重新填写";
+  if(/Failed to fetch|NetworkError|fetch failed|Load failed/i.test(m)) return "网络连接失败,请检查网络或 Project URL 是否正确";
+  return m;
+}
+async function submitAuth(mode){
+  if(!cloudOn){ sayGate("同步组件没有加载成功,请到「云端同步设置」里检查配置后刷新"); return; }
   const emailEl = document.getElementById("authEmail");
   const passEl  = document.getElementById("authPass");
-  const msgEl   = document.getElementById("authMsg");
-  const say = (text, ok)=>{
-    msgEl.textContent = text || "";
-    msgEl.style.color = ok ? "#34c759" : "#ff3b30";
-  };
-
-  async function submit(mode){
-    if(!cloudOn){ say("同步组件没有加载成功,请检查网络后刷新页面"); return; }
-    const email = emailEl.value.trim(), pwd = passEl.value;
-    if(!email || pwd.length < 6){ say("请填写邮箱,密码至少 6 位"); return; }
-    say("处理中…", true);
-    if(mode === "signup"){
-      const { data: res, error } = await sb.auth.signUp({ email, password: pwd });
-      if(error){ say(error.message); return; }
-      if(!res.session){ say("注册成功,请到邮箱点确认链接后再登录", true); return; }
-    }else{
-      const { error } = await sb.auth.signInWithPassword({ email, password: pwd });
-      if(error){ say(error.message); return; }
-    }
-    passEl.value = "";
+  const email = emailEl.value.trim(), pwd = passEl.value;
+  if(!email || pwd.length < 6){ sayGate("请填写邮箱,密码至少 6 位"); return; }
+  sayGate("处理中…", true);
+  if(mode === "signup"){
+    const { data: res, error } = await sb.auth.signUp({ email, password: pwd });
+    if(error){ sayGate(friendlyErr(error)); return; }
+    if(!res.session){ sayGate("注册成功,请到邮箱点确认链接后再登录", true); return; }
+  }else{
+    const { error } = await sb.auth.signInWithPassword({ email, password: pwd });
+    if(error){ sayGate(friendlyErr(error)); return; }
   }
-  document.getElementById("authLogin").addEventListener("click", ()=>submit("login"));
-  document.getElementById("authSignup").addEventListener("click", ()=>submit("signup"));
-  passEl.addEventListener("keydown", e=>{ if(e.key === "Enter") submit("login"); });
+  passEl.value = "";
+}
+function bindAuthUI(){
+  if(authBound) return;
+  authBound = true;
+  document.getElementById("authLogin").addEventListener("click", ()=>submitAuth("login"));
+  document.getElementById("authSignup").addEventListener("click", ()=>submitAuth("signup"));
+  document.getElementById("authPass").addEventListener("keydown", e=>{ if(e.key === "Enter") submitAuth("login"); });
   document.getElementById("logoutBtn").addEventListener("click", async ()=>{
     clearTimeout(pushTimer);
     if(cloudUser) await pushCloud();
     if(sb) await sb.auth.signOut();
   });
+  document.getElementById("cfgBtn").addEventListener("click", openSettings);
+  document.getElementById("authCfg").addEventListener("click", openSettings);
+  document.getElementById("cfgClose").addEventListener("click", closeSettings);
+  document.getElementById("cfgSave").addEventListener("click", saveSettings);
+  document.getElementById("cfgClear").addEventListener("click", clearSettings);
+  // 切后台/断网恢复时的兜底同步
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.visibilityState === "hidden" && cloudOn && cloudUser){
+      clearTimeout(pushTimer);
+      pushCloud();
+    }
+  });
+  window.addEventListener("online", ()=>{
+    if(cloudOn && cloudUser) pullCloud();
+  });
+}
+function openSettings(){
+  document.getElementById("cfgUrl").value = cfg.url || "";
+  document.getElementById("cfgKey").value = cfg.key || "";
+  const m = document.getElementById("cfgMsg");
+  m.textContent = ""; m.style.color = "#ff3b30";
+  document.getElementById("settingsGate").hidden = false;
+}
+function closeSettings(){
+  document.getElementById("settingsGate").hidden = true;
+}
+async function saveSettings(){
+  const url = document.getElementById("cfgUrl").value.trim().replace(/\/+$/, "");
+  const key = document.getElementById("cfgKey").value.trim();
+  const m = document.getElementById("cfgMsg");
+  m.style.color = "#ff3b30";
+  if(!url || !key){ m.textContent = "两项都要填"; return; }
+  if(!/^https?:\/\//i.test(url)){ m.textContent = "Project URL 要以 https:// 开头"; return; }
+  localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+  cfg = { url, key };
+  closeSettings();
+  showToast("云端配置已保存,正在连接");
+  await restartCloud();
+}
+async function clearSettings(){
+  localStorage.removeItem(CFG_KEY);
+  cfg = { url: SUPABASE_URL, key: SUPABASE_ANON_KEY };
+  closeSettings();
+  showToast("已清除配置,回到本地模式");
+  await restartCloud();
+}
+async function restartCloud(){
+  sb = null; cloudOn = false; cloudUser = null; appliedUserId = null;
+  setAccountUI(null);
+  await initCloud();
+}
 
-  // 先显示登录界面,同时后台加载 SDK,避免白屏等待
+async function initCloud(){
+  const note = document.getElementById("footerNote");
+  bindAuthUI();
+  if(!cfg.url || !cfg.key){
+    showGate(false);
+    setAccountUI(null);
+    if(note) note.textContent = "本地模式:内容只保存在这个浏览器。点右上角「设置」填入 Supabase 配置,即可在手机和电脑之间同步。";
+    return;
+  }
   showGate(true);
-  say("正在加载同步组件…", true);
+  sayGate("正在加载同步组件…", true);
   const sdkReady = await ensureSupabaseSDK();
   if(!sdkReady){
-    showGate(true);
-    say("同步组件加载失败(网络受限)。你的本地记录不受影响,刷新页面可重试。");
-    if(note) note.textContent = "云端组件加载失败,当前无法登录。本地记录仍然安全保存在本浏览器。";
+    sayGate("同步组件加载失败(网络受限)。本地记录不受影响,可刷新重试。");
+    if(note) note.textContent = "云端组件加载失败,暂时无法登录。本地记录仍然安全保存在本浏览器。";
     return;
   }
   cloudOn = true;
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  say("", true);
+  sb = window.supabase.createClient(cfg.url, cfg.key);
+  sayGate("", true);
 
   async function applySession(session){
     const uid = session ? session.user.id : null;
@@ -1419,16 +1524,6 @@ async function initCloud(){
   await applySession(sess.session);
 
   if(note) note.textContent = "云端同步已开启:登录同一个账号,手机和电脑共用同一份记录。导出备份可作为离线保险。";
-
-  document.addEventListener("visibilitychange", ()=>{
-    if(document.visibilityState === "hidden" && cloudOn && cloudUser){
-      clearTimeout(pushTimer);
-      pushCloud();
-    }
-  });
-  window.addEventListener("online", ()=>{
-    if(cloudOn && cloudUser) pullCloud();
-  });
 }
 
 render();
